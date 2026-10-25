@@ -1,0 +1,21 @@
+{
+  "name": "subagent-monitor",
+  "version": "0.2.0",
+  "description": "Animated sidebar of your subagents: progress, time, tokens and cost, with model switching and messages",
+  "types": "./types/index.d.ts",
+  "license": "MIT",
+  "keywords": [
+    "subagents",
+    "monitor",
+    "sidebar",
+    "pane",
+    "tokens",
+    "cost"
+  ],
+  "author": {
+    "name": "thibbdesigns"
+  },
+  "icon": "./.claude-plugin/icon.png",
+  "homepage": "https://github.com/thibbdesigns/subagent-monitor",
+  "repository": "https://github.com/thibbdesigns/subagent-monitor"
+}

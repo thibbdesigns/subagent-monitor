@@ -1,0 +1,14 @@
+{
+  "name": "subagent-monitor",
+  "description": "Subagent Monitor: an animated sidebar for Claude Code subagents.",
+  "owner": {
+    "name": "thibbdesigns"
+  },
+  "plugins": [
+    {
+      "name": "subagent-monitor",
+      "source": "./",
+      "description": "Animated sidebar of your subagents: progress, time, tokens and cost, with model switching and messages"
+    }
+  ]
+}
