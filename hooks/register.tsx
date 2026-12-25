@@ -347,6 +347,9 @@ export const register: Register = on => {
     if (isOpen && pane?.isShown && pane.isPlaced) return next(e)
 
     const { Box, Text, Button } = $.ui.resolve(e)
+    // What other mods draw in the band, kept beside ours so their buttons
+    // stay on screen too.
+    const rest = await next(e)
     const running = list.filter(row => row.status === 'running').length
     const label =
       running > 0
@@ -355,16 +358,19 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row" gap="sm" alignItems="center">
-        <Text color={running > 0 ? 'claude' : 'success'}>🦀</Text>
-        <Text dimColor>{label}</Text>
-        <Button
-          key="open-subagents"
-          label="Open"
-          onPress={async () => {
-            await update($, isPaneDismissed, () => false)
-            await openPane($)
-          }}
-        />
+        <Box flexDirection="row" gap="sm" alignItems="center" flexGrow={1}>
+          <Text color={running > 0 ? 'claude' : 'success'}>🦀</Text>
+          <Text dimColor>{label}</Text>
+          <Button
+            key="open-subagents"
+            label="Open"
+            onPress={async () => {
+              await update($, isPaneDismissed, () => false)
+              await openPane($)
+            }}
+          />
+        </Box>
+        {rest}
       </Box>
     )
   })

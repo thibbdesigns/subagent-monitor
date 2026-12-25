@@ -284,3 +284,28 @@ test('View starts out following, with no Jump to latest button', async ($, on) =
   expect(await ui.find({ key: 'back' })).toBeDefined()
   await ui.unmount()
 })
+
+test("another mod's part of the band stays beside the crab row", async ($, on) => {
+  mock.clock(on)
+  mock.store(on)
+  on('command.register', () => ({ value: { command: 'subagents' } }))
+  on('ui.panes', () => ({ value: [] }))
+  on('ui.open', () => ({ value: { isPlaced: false, reason: 'narrow' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'z1' }))
+  // Stands for whatever is beneath this mod in the band (another mod's button).
+  on('ui.render', ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>other mod</Text>
+  })
+
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await $.agent.spawn({ prompt: 'x', description: 'X', subagentType: 'Explore' })
+
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const band = await $.ui.mount({ ...BAND, surface })
+    expect(await band.find({ type: 'Text', text: /1 agent working/ })).toBeDefined()
+    expect((await band.find({ type: 'Text', text: /other mod/ }))?.text).toBe('other mod')
+    await band.unmount()
+  }
+})
