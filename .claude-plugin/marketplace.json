@@ -8,7 +8,7 @@
     {
       "name": "subagent-monitor",
       "source": "./",
-      "description": "Animated sidebar of your subagents: progress, time, tokens and cost, with model switching and messages"
+      "description": "See what your subagents are doing, which one needs you and what they cost, and message, redirect or stop them from the sidebar"
     }
   ]
 }

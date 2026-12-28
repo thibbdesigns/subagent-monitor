@@ -1,7 +1,7 @@
 {
   "name": "subagent-monitor",
-  "version": "0.2.1",
-  "description": "Animated sidebar of your subagents: progress, time, tokens and cost, with model switching and messages",
+  "version": "0.3.0",
+  "description": "See what your subagents are doing, which one needs you and what they cost, and message, redirect or stop them from the sidebar",
   "types": "./types/index.d.ts",
   "license": "MIT",
   "keywords": [

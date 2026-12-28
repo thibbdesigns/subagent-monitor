@@ -28,7 +28,10 @@ const BAND = {
   plugin: 'subagent-monitor',
   component: 'AbovePrompt',
   props: { hasSurvey: false, isWorking: true, maxRows: 3, bodyColumns: 80 },
-} as const
+} as any
+
+// The engine fills in the rest of what a spawn carries.
+const spawn = ($: any, given: object) => $.agent.spawn(given)
 
 test('each subagent gets a crab, a colored bar and a summary above', async ($, on) => {
   mock.clock(on)
@@ -44,21 +47,30 @@ test('each subagent gets a crab, a colored bar and a summary above', async ($, o
   on('tool.call', () => ({ result: {} }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'Find the auth code', description: 'Search auth', subagentType: 'Explore' })
-  await $.agent.spawn({ prompt: 'Read the docs', description: 'Read docs', subagentType: 'Explore' })
+  await spawn($, { prompt: 'Find the auth code', description: 'Search auth', subagentType: 'Explore' })
+  await spawn($, { prompt: 'Read the docs', description: 'Read docs', subagentType: 'Explore' })
   await $.tool.call({ tool: 'Grep', pattern: 'login', agentId: 'a1' })
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     expect(await ui.find({ type: 'Text', text: /Search auth/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Grep · login/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /Explore · Haiku 5\.5/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^\d+%$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /2 working/ })).toBeDefined()
     if (surface === 'terminal') {
+      expect(await ui.find({ type: 'Text', text: /Searching for login/ })).toBeDefined()
+      expect(await ui.find({ type: 'Text', text: /just started/ })).toBeDefined()
       // The text crab's face.
       expect(await ui.find({ type: 'Text', text: /°▽°|-▽-/ })).toBeDefined()
     } else {
+      // The surface's own bar, named by what the agent is doing, in the agent's color.
+      if (surface === 'mobile') {
+        expect((await ui.findAll({ type: 'Progress' })).map(bar => bar.props.color)).toContain('#E8765A')
+      } else {
+        expect(await ui.find({ type: 'Text', text: /^Searching for login just started$/ })).toBeDefined()
+        const fills = (await ui.findAll({ type: 'Box' })).map(box => box.props.backgroundColor)
+        expect(fills).toContain('#E8765A')
+        expect(fills).toContain('#4FA3E0')
+      }
       expect(svgsOf(await ui.drawn()).some(svg => svg.alt === 'Crab for Search auth')).toBe(true)
       expect(await ui.find({ type: 'Text', text: /agent time/ })).toBeDefined()
     }
@@ -77,8 +89,8 @@ test('the two agents wear different colors', async ($, on) => {
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: `b${++n}` }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'one', description: 'One', subagentType: 'Explore' })
-  await $.agent.spawn({ prompt: 'two', description: 'Two', subagentType: 'Explore' })
+  await spawn($, { prompt: 'one', description: 'One', subagentType: 'Explore' })
+  await spawn($, { prompt: 'two', description: 'Two', subagentType: 'Explore' })
 
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   const svgs = svgsOf(await ui.drawn())
@@ -100,7 +112,7 @@ test('a pane that is not showing leaves a row above the prompt that reopens it',
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'c1' }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'x', description: 'X', subagentType: 'Explore' })
+  await spawn($, { prompt: 'x', description: 'X', subagentType: 'Explore' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })
@@ -131,7 +143,7 @@ test('a card switches the model, messages the agent and opens its transcript', a
   on('ui.view', (_, e) => (viewed.push(e), { value: {} }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'p', description: 'Dig in', subagentType: 'Explore' })
+  await spawn($, { prompt: 'p', description: 'Dig in', subagentType: 'Explore' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -139,13 +151,13 @@ test('a card switches the model, messages the agent and opens its transcript', a
     // Controls stay tucked away until asked for.
     expect(await ui.find({ key: 'model-d1' })).toBeUndefined()
     await ui.press({ key: 'manage-d1' })
-    await ui.select({ key: 'model-d1', value: 'claude-sonnet-5-5' })
-    expect(await ui.find({ type: 'Text', text: /Explore · Sonnet 5\.5/ })).toBeDefined()
+    await ui.select({ key: 'model-d1', value: 'claude-sonnet-5-6' })
+    expect(await ui.find({ type: 'Text', text: /Explore · Haiku 5\.5 → Sonnet 5\.6/ })).toBeDefined()
     const before = sent.length
     await ui.input({ key: `msg-d1-${before}`, text: 'wrap up now' })
     expect(sent.length).toBe(before + 1)
-    expect(sent[before].agentId).toBe('d1')
-    expect(sent[before].text).toMatch(/Subagents sidebar:\n\nwrap up now$/)
+    expect(sent[before]?.agentId).toBe('d1')
+    expect(sent[before]?.text).toMatch(/Subagents sidebar:\n\nwrap up now$/)
     // The box starts empty again under a fresh key.
     expect(await ui.find({ key: `msg-d1-${before + 1}` })).toBeDefined()
     await ui.press({ key: 'manage-d1' })
@@ -154,7 +166,7 @@ test('a card switches the model, messages the agent and opens its transcript', a
   expect(viewed.length).toBe(2)
 })
 
-test('the mobile app gets View but no controls it cannot draw', async ($, on) => {
+test('the mobile app steers by buttons, with no field it may not draw', async ($, on) => {
   mock.clock(on)
   mock.store(on)
   on('command.register', () => ({ value: { command: 'subagents' } }))
@@ -164,10 +176,14 @@ test('the mobile app gets View but no controls it cannot draw', async ($, on) =>
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'm1' }))
 
   await $.session.start({ cwd: '/', surface: 'mobile', isInteractive: true })
-  await $.agent.spawn({ prompt: 'p', description: 'Phone', subagentType: 'Explore' })
+  await spawn($, { prompt: 'p', description: 'Phone', subagentType: 'Explore' })
   const ui = await $.ui.mount({ ...PANE, surface: 'mobile' })
   expect(await ui.find({ key: 'view-m1' })).toBeDefined()
-  expect(await ui.find({ key: 'manage-m1' })).toBeUndefined()
+  await ui.press({ key: 'manage-m1' })
+  expect(await ui.find({ key: 'wrap-m1' })).toBeDefined()
+  expect(await ui.find({ key: 'stop-m1' })).toBeDefined()
+  expect(await ui.find({ type: 'Input' })).toBeUndefined()
+  expect(await ui.find({ type: 'Select' })).toBeUndefined()
   await ui.unmount()
 })
 
@@ -190,7 +206,7 @@ test("where the main view can't switch, View shows the conversation in the pane"
   on('ui.toast', () => ({ value: undefined }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'p', description: 'Big read', subagentType: 'Explore' })
+  await spawn($, { prompt: 'p', description: 'Big read', subagentType: 'Explore' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
@@ -200,8 +216,8 @@ test("where the main view can't switch, View shows the conversation in the pane"
       await ui.input({ key: 'msg-v1-0', text: 'wrap up now' })
     }
     await ui.press({ key: 'view-v1' })
-    expect(await ui.find({ type: 'Text', text: /Starting on chunk one/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /Read · claude-code\.d\.ts/ })).toBeDefined()
+    expect(await ui.find({ type: 'Markdown', text: /Starting on chunk one/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Reading claude-code\.d\.ts/ })).toBeDefined()
     // The person's message shows as its own bubble, after the messages it followed.
     expect(await ui.find({ type: 'Text', text: /^wrap up now$/ })).toBeDefined()
     expect(await ui.find({ type: 'Text', text: /You · Sent/ })).toBeDefined()
@@ -230,7 +246,7 @@ test('a long message grows the box, survives hiding it, and sends from View with
   })
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'p', description: 'Grow', subagentType: 'Explore' })
+  await spawn($, { prompt: 'p', description: 'Grow', subagentType: 'Explore' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const n = sent.length
@@ -260,7 +276,7 @@ test('a long message grows the box, survives hiding it, and sends from View with
   }
 })
 
-// The kit draws no scrollable window, so the scroll itself is checked live;
+// The kit draws no scrollable window, so the window's own move is checked live;
 // this holds that View starts out following, with no Jump button, through updates.
 test('View starts out following, with no Jump to latest button', async ($, on) => {
   const clock = mock.clock(on)
@@ -275,7 +291,7 @@ test('View starts out following, with no Jump to latest button', async ($, on) =
   on('session.messages', () => ({ value: [{ role: 'user', text: 'Task', toolUses: [] }] }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'p', description: 'Follow', subagentType: 'Explore' })
+  await spawn($, { prompt: 'p', description: 'Follow', subagentType: 'Explore' })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
   await ui.press({ key: 'view-f1' })
   await $.tool.call({ tool: 'Grep', pattern: 'x', agentId: 'f1' })
@@ -300,7 +316,7 @@ test("another mod's part of the band stays beside the crab row", async ($, on) =
   })
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  await $.agent.spawn({ prompt: 'x', description: 'X', subagentType: 'Explore' })
+  await spawn($, { prompt: 'x', description: 'X', subagentType: 'Explore' })
 
   for (const surface of ['terminal', 'desktop'] as const) {
     const band = await $.ui.mount({ ...BAND, surface })

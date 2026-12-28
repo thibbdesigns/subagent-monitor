@@ -1,26 +1,40 @@
 # Subagent Monitor
 
-A Claude Code mod that shows every subagent you deploy in a sidebar, each with its own animated pixel crab. At a glance you see what each agent is doing, how far along it is, and what it is costing, and you can steer a running agent without leaving the sidebar.
+A Claude Code mod that shows every subagent in a sidebar, each with its own animated pixel crab. You see what each agent is doing, which one needs you, and what it all costs, and you can message, redirect or stop an agent without leaving the sidebar.
 
-## What it shows
+There is nothing to set up. The pane opens by itself the first time Claude hands work to a subagent; `/subagents` opens it at any time.
 
-- **A summary at the top:** estimated cost, total agent time and total tokens across all agents.
-- **One card per agent:**
-  - the task name and an estimated percent done
-  - what it is doing right now (for example `Grep · login`)
-  - a progress bar in that agent's own color
-  - its type, model, time and tokens
-- **Animated crabs:** a working agent's crab bobs, snaps its claws and blinks. When the agent ends, its crab and bar turn grey and go still: smiling if it finished, eyes closed if it failed or was stopped.
+## What you see
 
-## What you can do
+- **A summary on top:** estimated cost, agent time and tokens for the whole session, and how many agents need you, are working, failed or are done. Clearing finished agents keeps what they used in the totals.
+- **Working agents:** a crab and a bar in the agent's own color, what it is doing in plain words ("Searching for login"), roughly how far along it is, and its type, model, time, tokens and cost.
+- **Agents that need you come first,** in a highlighted card:
+  - **Needs your OK:** the agent is waiting on a permission prompt. Answer it in the chat.
+  - **It may be stuck:** the agent has started and finished nothing for three minutes.
+- **Finished agents** turn grey and hold still, and their card opens with what they reported. The crab smiles if the agent finished and closes its eyes if it failed or was stopped. The newest three show, with the rest one press away.
 
-- **View:** reads the agent's conversation inside the sidebar. Your own messages show as chat bubbles marked Sent, then Seen. The view follows new messages unless you scroll up, and **↓ Jump to latest** brings you back.
-- **Model & message:**
-  - switch a running agent's model (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.1) from its next request onward
-  - type it a message, which it reads at its next step. Enter sends; Shift+Enter starts a new line, and the box grows as you type.
-- **Reopening:** close the pane and a 🦀 row above the prompt brings it back. `/subagents` opens it at any time.
+## Stepping in
 
-On the mobile app, cards offer View only: the app does not draw pickers or text fields yet.
+**Step in** on a working agent's card gives you:
+
+- **A message box.** The agent reads your message at its next step. Enter sends, Shift+Enter starts a new line, the box grows as you type, and an unsent draft is kept.
+- **Model:** moves the agent to another model (Opus 5.6, Sonnet 5.6, Haiku 5.5 or Fable 5.2) from its next request. Until then the card shows both, such as "Haiku 5.5 → Sonnet 5.6".
+- **Ask it to wrap up:** one press asks the agent to finish its step and report what it has.
+- **Stop:** ends the agent, after you confirm.
+
+**Follow up** on a finished agent's card sends it another message. That wakes the agent with its whole conversation still in mind, so it uses tokens again.
+
+**View** opens the agent's conversation, with the same controls under it:
+
+- its task, what it wrote, each tool it used and whether the tool worked, and its report
+- your messages as bubbles, marked Sent, then Seen once the agent has read them
+- the newest 40 messages, with **Show earlier** for the rest
+
+View follows new messages. Scroll up to read and it holds still; **↓ Jump to latest**, at the top of View and in the row above the prompt, takes you back.
+
+If you close the pane, a 🦀 row above the prompt says how the agents are doing and opens it again.
+
+In the mobile app you get View, **Ask it to wrap up** and **Stop**. The message box, Follow up and the model picker are left out, because not every version of the app can draw them.
 
 ## Install
 
@@ -40,18 +54,23 @@ In the desktop app: click **+** next to the prompt box, then **Plugins**, **Add 
 
 Source: https://github.com/thibbdesigns/subagent-monitor
 
-## Notes
+## Good to know
 
-- **Progress is an estimate.** Agents don't report how far along they are. The bar compares the steps an agent has taken with how many steps agents of the same type have needed before. It stays under 95% until the agent actually finishes.
-- **Cost is an estimate.** It multiplies each model request's tokens by that model's Anthropic API list price, with cache reads and writes priced separately. Your real billing may differ. The prices are in `hooks/pricing.ts`.
+- **Progress is an estimate.** Agents don't report how far along they are. The bar compares the steps an agent has taken with how many steps agents of the same type have needed before, and stays at 95% or below until the agent finishes.
+- **Cost is an estimate.** It multiplies each model request's tokens by that model's Anthropic API list price as of December 2026, with cache reads and writes priced separately. Your real billing may differ. The prices are in `hooks/pricing.ts`.
+- **Tokens are the size of an agent's latest request,** the same figure Claude Code reports for it.
 - **Picking an unavailable model will fail the agent.** If you choose a model your account can't use, that agent's next request fails.
+- **The monitor itself uses no tokens.** It never calls a model. Only what you ask of an agent does.
 
 ## Developing
 
-- `hooks/register.tsx`: the hooks, the pane and the controls
-- `hooks/art.ts`: the crab and the progress bars
-- `hooks/pricing.ts`: the price table
-- `types/index.d.ts`: the state the pane keeps
+- `hooks/register.tsx`: what the mod listens to
+- `hooks/agents.ts`: what it keeps about each agent, and everything a button does
+- `hooks/pane.tsx`: the sidebar
+- `hooks/art.ts`: the crabs, and the terminal's bar
+- `hooks/words.ts`: tool calls, times and counts in plain words
+- `hooks/pricing.ts`: the price table and the model picker's choices
+- `types/index.d.ts`: the shape of what it keeps
 
 Run the checks:
 
