@@ -346,27 +346,16 @@ function reasonOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
-// A working agent gets the note as a message in its conversation, read at its
-// next step. Resolves to why it could not, if it could not.
-async function addNote($: EngineInterface, id: string, text: string): Promise<string | undefined> {
-  try {
-    const added = await $.session.append({
-      agentId: id,
-      message: { type: 'user', content: [{ type: 'text', text: NOTE_PREFIX + text }] },
-    })
-    return added.deny
-  } catch (error) {
-    return reasonOf(error)
-  }
-}
-
-// A finished agent is woken with the note, its whole conversation still in mind.
-async function wake($: EngineInterface, id: string, text: string): Promise<string | undefined> {
+// Goes the way Claude Code messages an agent itself: a working one reads it at
+// its next step, a finished one is woken by it, its whole conversation still in
+// mind. (A row appended by a mod arrives marked as not from the user, and agents
+// rightly ignore orders in it.) Resolves to why it could not be sent, if so.
+async function deliver($: EngineInterface, id: string, text: string): Promise<string | undefined> {
   try {
     const sent = await $.tool.call({
       tool: 'SendMessage',
       to: id,
-      summary: 'Follow-up from the person',
+      summary: 'Message from the person',
       message: NOTE_PREFIX + text,
     })
     if (sent.deny !== undefined) return sent.deny
@@ -397,7 +386,7 @@ export async function sendNote($: EngineInterface, id: string, text: string) {
   // A woken agent's first request goes out before the call that woke it answers,
   // so its note is on the card first; a working one's only once it is accepted.
   if (!isWorking) await patch($, id, one => withNote(one, note))
-  const problem = isWorking ? await addNote($, id, text) : await wake($, id, text)
+  const problem = await deliver($, id, text)
   if (problem !== undefined) {
     if (!isWorking) {
       await patch($, id, one => ({

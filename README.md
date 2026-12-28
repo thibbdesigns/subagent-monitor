@@ -17,7 +17,7 @@ There is nothing to set up. The pane opens by itself the first time Claude hands
 
 **Step in** on a working agent's card gives you:
 
-- **A message box.** The agent reads your message at its next step. Enter sends, Shift+Enter starts a new line, the box grows as you type, and an unsent draft is kept.
+- **A message box.** The agent reads your message at its next step, or wakes up for it if it finishes first. Enter sends, Shift+Enter starts a new line, the box grows as you type, and an unsent draft is kept.
 - **Model:** moves the agent to another model (Opus 5.6, Sonnet 5.6, Haiku 5.5 or Fable 5.2) from its next request. Until then the card shows both, such as "Haiku 5.5 → Sonnet 5.6".
 - **Ask it to wrap up:** one press asks the agent to finish its step and report what it has.
 - **Stop:** ends the agent, after you confirm.

@@ -412,15 +412,29 @@ describe('stepping in', () => {
   })
 
   test('one press asks an agent to wrap up and leaves a draft alone', async ($, on) => {
-    const { appended } = world(on)
+    const { calls } = world(on)
     await start($)
     await spawn($, 'a')
     const ui = await $.ui.mount(PANE)
     await ui.press({ key: 'manage-a' })
     await ui.input({ key: 'msg-a-0', text: 'half a thought', kind: 'change' })
     await ui.press({ key: 'wrap-a' })
-    expect(appended[0]).toMatch(/Please wrap up now/)
+    expect(calls[0]?.message).toMatch(/Please wrap up now/)
     expect((await ui.find({ key: 'msg-a-1' }))?.props.value).toBe('half a thought')
+  })
+
+  // A row a mod appends reaches the agent marked "not from the user", and agents
+  // rightly ignore orders in it: a message has to go as Claude Code sends its own.
+  test("a working agent is messaged through Claude Code's own channel", async ($, on) => {
+    const { calls, appended } = world(on)
+    await start($)
+    await spawn($, 'a')
+    const ui = await $.ui.mount(PANE)
+    await ui.press({ key: 'view-a' })
+    await ui.input({ key: 'view-msg-a-0', text: 'stop' })
+    expect(calls).toMatchObject([{ tool: 'SendMessage', to: 'a' }])
+    expect(calls[0].message).toMatch(/stop$/)
+    expect(appended).toHaveLength(0)
   })
 
   test('a message goes from Sent to Seen with the next request', async ($, on) => {

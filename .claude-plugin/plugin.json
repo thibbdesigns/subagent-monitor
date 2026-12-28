@@ -1,6 +1,6 @@
 {
   "name": "subagent-monitor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "See what your subagents are doing, which one needs you and what they cost, and message, redirect or stop them from the sidebar",
   "types": "./types/index.d.ts",
   "license": "MIT",

@@ -135,11 +135,7 @@ test('a card switches the model, messages the agent and opens its transcript', a
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'd1' }))
-  on('session.append', (_, e, next) => {
-    const block = e.message.content[0] as { text?: string }
-    sent.push({ agentId: e.agentId, text: String(block?.text) })
-    return next(e)
-  })
+  on('tool.call', (_, e: any) => (sent.push({ agentId: e.to, text: e.message }), { result: { success: true } }) as any)
   on('ui.view', (_, e) => (viewed.push(e), { value: {} }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -202,7 +198,7 @@ test("where the main view can't switch, View shows the conversation in the pane"
       { role: 'assistant', text: 'Starting on chunk one.', toolUses: [{ tool_use_id: 't1', tool: 'Read', input: { file_path: '/x/claude-code.d.ts' } }] },
     ],
   }))
-  on('session.append', (_, e, next) => next(e))
+  on('tool.call', () => ({ result: { success: true } }) as any)
   on('ui.toast', () => ({ value: undefined }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
@@ -240,10 +236,7 @@ test('a long message grows the box, survives hiding it, and sends from View with
   on('agent.spawn', () => ({ model: 'claude-haiku-5-5', agentId: 'g1' }))
   on('ui.view', () => ({ value: { deny: 'no main view here' } }))
   on('session.messages', () => ({ value: [{ role: 'user', text: 'Task', toolUses: [] }] }))
-  on('session.append', (_, e, next) => {
-    sent.push(String((e.message.content[0] as { text?: string }).text))
-    return next(e)
-  })
+  on('tool.call', (_, e: any) => (sent.push(e.message), { result: { success: true } }) as any)
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await spawn($, { prompt: 'p', description: 'Grow', subagentType: 'Explore' })
